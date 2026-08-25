@@ -7,33 +7,39 @@ function App() {
     {
       number: "01",
       title: "Idea",
-      description: "Trasforma la tua idea iniziale in un progetto editoriale strutturato."
+      description:
+        "Trasforma la tua idea iniziale in un progetto editoriale strutturato.",
     },
     {
       number: "02",
       title: "Market Intelligence",
-      description: "Analizza mercato, domanda, concorrenza e opportunità."
+      description:
+        "Analizza mercato, domanda, concorrenza e opportunità.",
     },
     {
       number: "03",
       title: "Validation",
-      description: "Valuta la solidità commerciale del progetto."
+      description:
+        "Valuta la solidità commerciale del progetto.",
     },
     {
       number: "04",
       title: "Positioning",
-      description: "Definisci target, promessa e differenziazione."
+      description:
+        "Definisci target, promessa e differenziazione.",
     },
     {
       number: "05",
       title: "Book Architecture",
-      description: "Costruisci la struttura completa del libro."
+      description:
+        "Costruisci la struttura completa del libro.",
     },
     {
       number: "06",
       title: "Book Bible",
-      description: "Crea la memoria strategica e narrativa del libro."
-    }
+      description:
+        "Crea la memoria strategica e narrativa del libro.",
+    },
   ];
 
   return (
