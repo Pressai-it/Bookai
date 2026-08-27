@@ -15,10 +15,7 @@ export default async (request, context) => {
 
   try {
     const body = await request.json();
-
     const idea = body.idea?.trim();
-    const action = body.action || "idea-profile";
-    const profile = body.profile || null;
 
     if (!idea) {
       return new Response(
@@ -34,171 +31,56 @@ export default async (request, context) => {
       );
     }
 
-    let prompt = "";
+    const prompt = `
+Sei il motore Market Intelligence™ della piattaforma BookAI.
 
-    /*
-     * ============================================================
-     * IDEA PROFILE
-     * ============================================================
-     */
+Analizza professionalmente questa idea editoriale:
 
-    if (action === "idea-profile") {
+"${idea}"
 
-      prompt = `
-Sei BookAI, un sistema professionale di sviluppo editoriale.
+Devi produrre esclusivamente un oggetto JSON valido.
 
-Devi analizzare l'idea di un autore e trasformarla in un IDEA PROFILE™ concreto.
-
-IDEA DELL'AUTORE:
-${idea}
-
-Analizza l'idea dal punto di vista editoriale.
-
-Devi identificare:
-
-1. L'argomento centrale del libro.
-2. Il genere editoriale più adatto.
-3. Il target principale.
-4. Il problema o bisogno concreto che il libro può risolvere.
-5. Il pubblico possibile.
-6. Il mercato editoriale di riferimento.
-7. Le principali alternative editoriali già esistenti.
-
-IMPORTANTE:
-
-- Non essere generico.
-- Non utilizzare formule come "da analizzare", "da verificare" o "dipende".
-- Fai una prima valutazione concreta sulla base dell'idea.
-- Non inventare statistiche.
-- Non inventare dati Amazon.
-- Non inventare dati di vendita.
-- Se non puoi conoscere un dato senza una fonte esterna, formula una valutazione qualitativa.
-- Scrivi in italiano professionale.
-- Il risultato deve essere utile per decidere come sviluppare il libro.
-
-Restituisci ESCLUSIVAMENTE JSON valido.
-
-Struttura obbligatoria:
+La struttura obbligatoria è:
 
 {
-  "idea": "${idea.replace(/"/g, '\\"')}",
-  "topic": "",
-  "genre": "",
+  "argomento": "",
+  "genere": "",
   "target": "",
-  "problem": "",
-  "audience": "",
-  "market": "",
-  "existingAlternatives": ""
+  "problema_bisogno": "",
+  "pubblico_possibile": "",
+  "mercato": "",
+  "alternative_esistenti": "",
+  "domanda_potenziale": "",
+  "concorrenza_editoriale": "",
+  "bisogni_pubblico": "",
+  "opportunita_editoriali": "",
+  "market_opportunity": "",
+  "valutazione": ""
 }
-
-Non aggiungere testo fuori dal JSON.
-`;
-    }
-
-    /*
-     * ============================================================
-     * MARKET ANALYSIS
-     * ============================================================
-     */
-
-    else if (action === "market-analysis") {
-
-      prompt = `
-Sei il Market Intelligence Engine™ di BookAI.
-
-Devi effettuare una prima analisi strategica del mercato editoriale
-relativa all'idea di libro indicata dall'autore.
-
-IDEA:
-${idea}
-
-PROFILO EDITORIALE:
-${JSON.stringify(profile || {}, null, 2)}
-
-Analizza:
-
-1. DOMANDA POTENZIALE
-Valuta qualitativamente quanto il problema affrontato possa avere
-una domanda reale presso il pubblico.
-
-2. CONCORRENZA EDITORIALE
-Valuta il livello presumibile di concorrenza nel settore.
-
-3. PUBBLICO
-Identifica il pubblico più interessante dal punto di vista editoriale
-e commerciale.
-
-4. BISOGNI DEL PUBBLICO
-Individua i bisogni concreti che il libro dovrebbe soddisfare.
-
-5. OPPORTUNITÀ EDITORIALI
-Individua angoli, posizionamenti o elementi differenzianti che
-potrebbero rendere il libro più interessante rispetto alle alternative.
-
-6. MARKET OPPORTUNITY
-Formula una valutazione sintetica dell'opportunità complessiva.
-
-7. SUMMARY
-Spiega in modo chiaro se l'idea appare interessante, debole,
-troppo competitiva oppure migliorabile.
 
 REGOLE IMPORTANTI:
 
-- Non inventare numeri.
-- Non inventare vendite Amazon.
-- Non inventare classifiche.
-- Non inventare volumi di ricerca.
-- Non dichiarare dati quantitativi che non possiedi.
-- Distingui sempre le valutazioni qualitative dai dati che richiederebbero fonti esterne.
-- Devi comunque fornire una valutazione concreta.
-- Non usare "da verificare" come unica risposta.
-- Non usare "da analizzare".
+- Rispondi esclusivamente con JSON.
+- Non utilizzare Markdown.
+- Non utilizzare blocchi di codice.
+- Non scrivere spiegazioni prima o dopo il JSON.
+- Non inventare dati, statistiche, vendite, ranking Amazon o numeri di mercato.
+- Formula invece ipotesi editoriali concrete sulla base dell'idea.
+- Identifica il lettore più probabile.
+- Identifica il problema o bisogno concreto.
+- Indica il possibile mercato editoriale.
+- Indica la concorrenza in termini qualitativi se non sono disponibili dati esterni.
+- Indica le opportunità editoriali.
+- La valutazione deve spiegare chiaramente se l'idea è interessante, debole oppure migliorabile e perché.
 - Scrivi in italiano professionale.
-- Non usare Markdown.
-- Restituisci esclusivamente JSON valido.
-
-Struttura obbligatoria:
-
-{
-  "demand": "",
-  "competition": "",
-  "audience": "",
-  "needs": "",
-  "opportunities": "",
-  "marketOpportunity": "",
-  "summary": ""
-}
-
-Non aggiungere testo fuori dal JSON.
 `;
-    }
 
-    else {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+
+    if (!apiKey) {
       return new Response(
         JSON.stringify({
-          error: "Azione non riconosciuta."
-        }),
-        {
-          status: 400,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
-      );
-    }
-
-    /*
-     * ============================================================
-     * CHIAMATA AD ANTHROPIC
-     * ============================================================
-     */
-
-    if (!process.env.ANTHROPIC_API_KEY) {
-      console.error("ANTHROPIC_API_KEY non configurata.");
-
-      return new Response(
-        JSON.stringify({
-          error: "La chiave API Anthropic non è configurata su Netlify."
+          error: "ANTHROPIC_API_KEY non configurata in Netlify."
         }),
         {
           status: 500,
@@ -213,18 +95,15 @@ Non aggiungere testo fuori dal JSON.
       "https://api.anthropic.com/v1/messages",
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": process.env.ANTHROPIC_API_KEY,
+          "x-api-key": apiKey,
           "anthropic-version": "2023-06-01"
         },
-
         body: JSON.stringify({
           model: "claude-sonnet-4-5",
-          max_tokens: 3000,
-          temperature: 0.2,
-
+          max_tokens: 2500,
+          temperature: 0,
           messages: [
             {
               role: "user",
@@ -235,21 +114,10 @@ Non aggiungere testo fuori dal JSON.
       }
     );
 
-    /*
-     * ============================================================
-     * GESTIONE ERRORI ANTHROPIC
-     * ============================================================
-     */
+    const responseText = await response.text();
 
     if (!response.ok) {
-
-      const errorText = await response.text();
-
-      console.error(
-        "Errore Anthropic:",
-        response.status,
-        errorText
-      );
+      console.error("Anthropic API error:", responseText);
 
       return new Response(
         JSON.stringify({
@@ -264,23 +132,42 @@ Non aggiungere testo fuori dal JSON.
       );
     }
 
-    /*
-     * ============================================================
-     * LETTURA RISPOSTA
-     * ============================================================
-     */
+    let data;
 
-    const data = await response.json();
-
-    const text = data.content?.[0]?.text || "";
-
-    if (!text) {
-
-      console.error("Anthropic non ha restituito testo.");
+    try {
+      data = JSON.parse(responseText);
+    } catch (error) {
+      console.error("Risposta API Anthropic non valida:", responseText);
 
       return new Response(
         JSON.stringify({
-          error: "Il motore AI non ha restituito una risposta."
+          error: "Risposta non valida ricevuta dal motore AI."
+        }),
+        {
+          status: 500,
+          headers: {
+            "Content-Type": "application/json"
+          }
+        }
+      );
+    }
+
+    let text = "";
+
+    if (Array.isArray(data.content)) {
+      text = data.content
+        .filter((item) => item.type === "text")
+        .map((item) => item.text)
+        .join("\n")
+        .trim();
+    }
+
+    if (!text) {
+      console.error("Nessun testo ricevuto da Anthropic:", data);
+
+      return new Response(
+        JSON.stringify({
+          error: "Il motore AI non ha restituito contenuto."
         }),
         {
           status: 500,
@@ -292,23 +179,33 @@ Non aggiungere testo fuori dal JSON.
     }
 
     /*
-     * ============================================================
-     * CONVERSIONE JSON
-     * ============================================================
+     * Claude dovrebbe restituire direttamente JSON.
+     * Questa parte rende comunque il sistema più robusto
+     * nel caso in cui venga restituito un blocco ```json ... ```
+     * oppure del testo aggiuntivo.
      */
+
+    let jsonText = text.trim();
+
+    jsonText = jsonText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+
+    const firstBrace = jsonText.indexOf("{");
+    const lastBrace = jsonText.lastIndexOf("}");
+
+    if (firstBrace !== -1 && lastBrace !== -1) {
+      jsonText = jsonText.slice(firstBrace, lastBrace + 1);
+    }
 
     let result;
 
     try {
-
-      result = JSON.parse(text);
-
-    } catch (parseError) {
-
-      console.error(
-        "Risposta Anthropic non valida:",
-        text
-      );
+      result = JSON.parse(jsonText);
+    } catch (error) {
+      console.error("JSON Anthropic non interpretabile:", text);
 
       return new Response(
         JSON.stringify({
@@ -324,16 +221,31 @@ Non aggiungere testo fuori dal JSON.
     }
 
     /*
-     * ============================================================
-     * RISPOSTA A BOOKAI
-     * ============================================================
+     * Normalizzazione dei campi.
+     * Se Claude omette accidentalmente un campo,
+     * BookAI restituisce comunque una struttura completa.
      */
 
+    const finalResult = {
+      argomento: result.argomento || "",
+      genere: result.genere || "",
+      target: result.target || "",
+      problema_bisogno: result.problema_bisogno || "",
+      pubblico_possibile: result.pubblico_possibile || "",
+      mercato: result.mercato || "",
+      alternative_esistenti: result.alternative_esistenti || "",
+      domanda_potenziale: result.domanda_potenziale || "",
+      concorrenza_editoriale: result.concorrenza_editoriale || "",
+      bisogni_pubblico: result.bisogni_pubblico || "",
+      opportunita_editoriali: result.opportunita_editoriali || "",
+      market_opportunity: result.market_opportunity || "",
+      valutazione: result.valutazione || ""
+    };
+
     return new Response(
-      JSON.stringify(result),
+      JSON.stringify(finalResult),
       {
         status: 200,
-
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "no-store"
@@ -342,11 +254,7 @@ Non aggiungere testo fuori dal JSON.
     );
 
   } catch (error) {
-
-    console.error(
-      "Errore interno Market Intelligence:",
-      error
-    );
+    console.error("Market Intelligence Function error:", error);
 
     return new Response(
       JSON.stringify({
