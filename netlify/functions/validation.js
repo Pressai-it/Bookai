@@ -1,35 +1,55 @@
 export default async (request, context) => {
-  if (request.method !== "POST") {
-    return new Response(
-      JSON.stringify({
-        error: "Metodo non consentito. Usa POST."
-      }),
-      {
-        status: 405,
-        headers: {
-          "Content-Type": "application/json"
-        }
+  const jsonResponse = (data, status = 200) => {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
       }
+    });
+  };
+
+  if (request.method !== "POST") {
+    return jsonResponse(
+      {
+        error: "Metodo non consentito. Usa POST."
+      },
+      405
     );
   }
 
   try {
     const body = await request.json();
 
-    const idea = body.idea?.trim();
-    const marketData = body.marketData || {};
+    const idea =
+      typeof body.idea === "string"
+        ? body.idea.trim()
+        : "";
+
+    const marketData =
+      body.marketData && typeof body.marketData === "object"
+        ? body.marketData
+        : {};
 
     if (!idea) {
-      return new Response(
-        JSON.stringify({
-          error: "Manca l'idea del libro."
-        }),
+      return jsonResponse(
         {
-          status: 400,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
+          error: "Manca l'idea del libro."
+        },
+        400
+      );
+    }
+
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+
+    if (!apiKey) {
+      console.error("ANTHROPIC_API_KEY non configurata.");
+
+      return jsonResponse(
+        {
+          error: "ANTHROPIC_API_KEY non configurata su Netlify."
+        },
+        500
       );
     }
 
@@ -38,19 +58,19 @@ Sei il motore VALIDATION™ della piattaforma BookAI.
 
 Devi valutare la potenzialità editoriale e commerciale di un'idea di libro.
 
-IDEA:
+IDEA DELL'AUTORE:
 ${idea}
 
 DATI DELLA MARKET INTELLIGENCE™:
 ${JSON.stringify(marketData, null, 2)}
 
-VALUTA L'IDEA SECONDO QUESTI CRITERI:
+VALUTA:
 
 1. Domanda potenziale
 2. Intensità della concorrenza
 3. Specificità della nicchia
 4. Chiarezza del pubblico
-5. Problema/bisogno risolto
+5. Problema o bisogno risolto
 6. Differenziazione possibile
 7. Intenzione d'acquisto potenziale
 8. Opportunità editoriale
@@ -59,7 +79,7 @@ VALUTA L'IDEA SECONDO QUESTI CRITERI:
 
 CALCOLA UN BOOKAI SCORE DA 0 A 100.
 
-INTERPRETAZIONE DEL PUNTEGGIO:
+INTERPRETAZIONE:
 
 0-59 = ROSSO
 60-74 = GIALLO
@@ -67,9 +87,11 @@ INTERPRETAZIONE DEL PUNTEGGIO:
 
 IMPORTANTE:
 
-Il punteggio deve essere una valutazione ragionata dell'idea e NON deve essere presentato come un dato di mercato reale.
+Il punteggio è una valutazione ragionata dell'idea.
+NON è un dato statistico reale.
 
-Non inventare:
+NON INVENTARE:
+
 - vendite Amazon
 - fatturati
 - volumi di ricerca
@@ -78,13 +100,13 @@ Non inventare:
 - statistiche
 - dati economici
 
-Se per una valutazione servirebbero dati esterni, dichiaralo chiaramente.
+Se servirebbero dati esterni, dichiaralo chiaramente.
 
-La piattaforma deve essere capace di dire anche che un'idea è debole o poco conveniente.
+BookAI deve poter dire anche che un'idea è debole o poco conveniente.
 
-Restituisci ESCLUSIVAMENTE JSON valido.
+RESTITUISCI ESCLUSIVAMENTE JSON VALIDO.
 
-STRUTTURA OBBLIGATORIA:
+STRUTTURA:
 
 {
   "score": 0,
@@ -106,39 +128,26 @@ STRUTTURA OBBLIGATORIA:
   "spiegazione_score": ""
 }
 
-REGOLE FINALI:
+REGOLE:
 
-- score deve essere un numero intero tra 0 e 100.
-- semaforo deve essere esclusivamente "ROSSO", "GIALLO" oppure "VERDE".
-- giudizio deve essere breve e professionale.
-- punti_forti deve contenere da 2 a 5 elementi.
-- criticita deve contenere da 2 a 5 elementi.
-- raccomandazione deve essere una di queste tre:
-  "PROCEDERE"
-  "MIGLIORARE L'IDEA"
-  "NON PROCEDERE"
-- Scrivi tutto in italiano.
-- Non usare Markdown.
-- Non aggiungere testo prima o dopo il JSON.
+- score deve essere un numero intero da 0 a 100.
+- semaforo deve essere esclusivamente ROSSO, GIALLO oppure VERDE.
+- giudizio breve e professionale.
+- punti_forti: da 2 a 5 elementi.
+- criticita: da 2 a 5 elementi.
+- raccomandazione esclusivamente:
+  PROSEGUIRE
+  MIGLIORARE L'IDEA
+  NON PROCEDERE
+
+Scrivi tutto in italiano.
+
+NON usare Markdown.
+
+NON aggiungere testo prima o dopo il JSON.
 `;
 
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-
-    if (!apiKey) {
-      return new Response(
-        JSON.stringify({
-          error: "ANTHROPIC_API_KEY non configurata."
-        }),
-        {
-          status: 500,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
-      );
-    }
-
-    const response = await fetch(
+    const anthropicResponse = await fetch(
       "https://api.anthropic.com/v1/messages",
       {
         method: "POST",
@@ -161,110 +170,128 @@ REGOLE FINALI:
       }
     );
 
-    const responseText = await response.text();
+    const rawText = await anthropicResponse.text();
 
-    if (!response.ok) {
-      console.error("Anthropic API error:", responseText);
+    if (!anthropicResponse.ok) {
+      console.error(
+        "Errore Anthropic:",
+        anthropicResponse.status,
+        rawText
+      );
 
-      return new Response(
-        JSON.stringify({
-          error: "Errore nella comunicazione con il motore AI."
-        }),
+      return jsonResponse(
         {
-          status: 500,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
+          error:
+            "Il motore AI ha restituito un errore.",
+          status: anthropicResponse.status
+        },
+        500
       );
     }
 
-    let data;
+    let anthropicData;
 
     try {
-      data = JSON.parse(responseText);
-    } catch {
-      return new Response(
-        JSON.stringify({
-          error: "Risposta API non valida."
-        }),
+      anthropicData = JSON.parse(rawText);
+    } catch (error) {
+      console.error(
+        "Risposta Anthropic non JSON:",
+        rawText
+      );
+
+      return jsonResponse(
         {
-          status: 500,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
+          error: "Risposta non valida dal motore AI."
+        },
+        500
       );
     }
 
     let text = "";
 
-    if (Array.isArray(data.content)) {
-      text = data.content
-        .filter((item) => item.type === "text")
+    if (Array.isArray(anthropicData.content)) {
+      text = anthropicData.content
+        .filter(
+          (item) =>
+            item &&
+            item.type === "text" &&
+            typeof item.text === "string"
+        )
         .map((item) => item.text)
         .join("\n")
         .trim();
     }
 
     if (!text) {
-      return new Response(
-        JSON.stringify({
-          error: "Il motore AI non ha restituito contenuto."
-        }),
+      console.error(
+        "Anthropic non ha restituito testo:",
+        anthropicData
+      );
+
+      return jsonResponse(
         {
-          status: 500,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
+          error:
+            "Il motore AI non ha restituito contenuto."
+        },
+        500
       );
     }
 
-    let jsonText = text
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
+    let jsonText = text.trim();
+
+    if (jsonText.startsWith("```")) {
+      jsonText = jsonText
+        .replace(/^```json/i, "")
+        .replace(/^```/i, "")
+        .replace(/```$/i, "")
+        .trim();
+    }
 
     const firstBrace = jsonText.indexOf("{");
     const lastBrace = jsonText.lastIndexOf("}");
 
-    if (firstBrace !== -1 && lastBrace !== -1) {
-      jsonText = jsonText.slice(firstBrace, lastBrace + 1);
+    if (
+      firstBrace !== -1 &&
+      lastBrace !== -1 &&
+      lastBrace > firstBrace
+    ) {
+      jsonText = jsonText.slice(
+        firstBrace,
+        lastBrace + 1
+      );
     }
 
     let result;
 
     try {
       result = JSON.parse(jsonText);
-    } catch {
-      console.error("JSON Validation non valido:", text);
+    } catch (error) {
+      console.error(
+        "JSON Validation non valido:",
+        jsonText
+      );
 
-      return new Response(
-        JSON.stringify({
-          error: "Il motore AI ha restituito una risposta non valida."
-        }),
+      return jsonResponse(
         {
-          status: 500,
-          headers: {
-            "Content-Type": "application/json"
-          }
-        }
+          error:
+            "Il motore AI ha restituito una risposta non valida."
+        },
+        500
       );
     }
 
-    const score = Math.max(
+    let score = Number(result.score);
+
+    if (!Number.isFinite(score)) {
+      score = 0;
+    }
+
+    score = Math.max(
       0,
-      Math.min(
-        100,
-        Number.isFinite(Number(result.score))
-          ? Math.round(Number(result.score))
-          : 0
-      )
+      Math.min(100, Math.round(score))
     );
 
-    let semaforo = result.semaforo;
+    let semaforo;
 
     if (score < 60) {
       semaforo = "ROSSO";
@@ -274,54 +301,110 @@ REGOLE FINALI:
       semaforo = "VERDE";
     }
 
+    const raccomandazioni = [
+      "PROCEDERE",
+      "MIGLIORARE L'IDEA",
+      "NON PROCEDERE"
+    ];
+
+    const raccomandazione =
+      raccomandazioni.includes(
+        result.raccomandazione
+      )
+        ? result.raccomandazione
+        : "MIGLIORARE L'IDEA";
+
     const finalResult = {
       score,
       semaforo,
-      giudizio: result.giudizio || "",
-      domanda: result.domanda || "",
-      concorrenza: result.concorrenza || "",
-      nicchia: result.nicchia || "",
-      target: result.target || "",
-      bisogno: result.bisogno || "",
-      differenziazione: result.differenziazione || "",
-      intenzione_acquisto: result.intenzione_acquisto || "",
-      opportunita: result.opportunita || "",
-      rischio: result.rischio || "",
-      potenziale_commerciale: result.potenziale_commerciale || "",
-      punti_forti: Array.isArray(result.punti_forti)
-        ? result.punti_forti
-        : [],
-      criticita: Array.isArray(result.criticita)
-        ? result.criticita
-        : [],
-      raccomandazione: result.raccomandazione || "",
-      spiegazione_score: result.spiegazione_score || ""
+
+      giudizio:
+        typeof result.giudizio === "string"
+          ? result.giudizio
+          : "",
+
+      domanda:
+        typeof result.domanda === "string"
+          ? result.domanda
+          : "",
+
+      concorrenza:
+        typeof result.concorrenza === "string"
+          ? result.concorrenza
+          : "",
+
+      nicchia:
+        typeof result.nicchia === "string"
+          ? result.nicchia
+          : "",
+
+      target:
+        typeof result.target === "string"
+          ? result.target
+          : "",
+
+      bisogno:
+        typeof result.bisogno === "string"
+          ? result.bisogno
+          : "",
+
+      differenziazione:
+        typeof result.differenziazione === "string"
+          ? result.differenziazione
+          : "",
+
+      intenzione_acquisto:
+        typeof result.intenzione_acquisto === "string"
+          ? result.intenzione_acquisto
+          : "",
+
+      opportunita:
+        typeof result.opportunita === "string"
+          ? result.opportunita
+          : "",
+
+      rischio:
+        typeof result.rischio === "string"
+          ? result.rischio
+          : "",
+
+      potenziale_commerciale:
+        typeof result.potenziale_commerciale === "string"
+          ? result.potenziale_commerciale
+          : "",
+
+      punti_forti:
+        Array.isArray(result.punti_forti)
+          ? result.punti_forti
+          : [],
+
+      criticita:
+        Array.isArray(result.criticita)
+          ? result.criticita
+          : [],
+
+      raccomandazione,
+
+      spiegazione_score:
+        typeof result.spiegazione_score === "string"
+          ? result.spiegazione_score
+          : ""
     };
 
-    return new Response(
-      JSON.stringify(finalResult),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store"
-        }
-      }
-    );
+    return jsonResponse(finalResult, 200);
 
   } catch (error) {
-    console.error("Validation Function error:", error);
+    console.error(
+      "Validation Function error:",
+      error
+    );
 
-    return new Response(
-      JSON.stringify({
-        error: "Errore interno del Validation Engine."
-      }),
+    return jsonResponse(
       {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json"
-        }
-      }
+        error:
+          "Errore interno del Validation Engine."
+      },
+      500
     );
   }
 };
