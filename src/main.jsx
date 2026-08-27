@@ -6,6 +6,9 @@ function App() {
   const [idea, setIdea] = useState("");
   const [profile, setProfile] = useState(null);
   const [marketAnalysis, setMarketAnalysis] = useState(null);
+  const [validation, setValidation] = useState(null);
+  const [validationLoading, setValidationLoading] = useState(false);
+  const [validationError, setValidationError] = useState("");
 
   const analyzeIdea = (event) => {
     event.preventDefault();
@@ -18,19 +21,12 @@ function App() {
     });
 
     setMarketAnalysis(null);
+    setValidation(null);
+    setValidationError("");
   };
 
   const analyzeMarket = async () => {
     if (!profile) return;
-
-    setMarketAnalysis({
-      status: "Analisi del mercato in corso...",
-      demand: "Analisi in corso...",
-      competition: "Analisi in corso...",
-      audience: "Analisi in corso...",
-      needs: "Analisi in corso...",
-      opportunities: "Analisi in corso...",
-    });
 
     try {
       const response = await fetch(
@@ -54,83 +50,69 @@ function App() {
         );
       }
 
-      setMarketAnalysis({
-        status: "Analisi del mercato completata",
-        topic: profile.idea,
-
-        demand:
-          data.domanda_potenziale ||
-          "Informazione non disponibile.",
-
-        competition:
-          data.concorrenza_editoriale ||
-          "Informazione non disponibile.",
-
-        audience:
-          data.pubblico_possibile ||
-          "Informazione non disponibile.",
-
-        needs:
-          data.bisogni_pubblico ||
-          "Informazione non disponibile.",
-
-        opportunities:
-          data.opportunita_editoriali ||
-          "Informazione non disponibile.",
-
-        argomento:
-          data.argomento ||
-          "Informazione non disponibile.",
-
-        genere:
-          data.genere ||
-          "Informazione non disponibile.",
-
-        target:
-          data.target ||
-          "Informazione non disponibile.",
-
-        problema:
-          data.problema_bisogno ||
-          "Informazione non disponibile.",
-
-        mercato:
-          data.mercato ||
-          "Informazione non disponibile.",
-
-        alternative:
-          data.alternative_esistenti ||
-          "Informazione non disponibile.",
-
-        marketOpportunity:
-          data.market_opportunity ||
-          "Informazione non disponibile.",
-
-        valutazione:
-          data.valutazione ||
-          "Informazione non disponibile.",
-      });
+      setMarketAnalysis(data);
+      setValidation(null);
+      setValidationError("");
     } catch (error) {
-      console.error("Market Intelligence error:", error);
+      console.error(error);
 
       setMarketAnalysis({
-        status: "Errore nell'analisi",
-        demand: "Impossibile completare l'analisi.",
-        competition:
-          error.message ||
-          "Errore di comunicazione con il motore AI.",
-        audience: "—",
-        needs: "—",
-        opportunities: "—",
+        error: error.message || "Errore nell'analisi del mercato.",
       });
     }
   };
+
+  const validateIdea = async () => {
+    if (!profile) return;
+
+    setValidationLoading(true);
+    setValidationError("");
+
+    try {
+      const response = await fetch(
+        "/.netlify/functions/validation",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            idea: profile.idea,
+            marketData: marketAnalysis || {},
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Errore durante la validazione."
+        );
+      }
+
+      setValidation(data);
+    } catch (error) {
+      console.error(error);
+      setValidationError(
+        error.message || "Errore nella validazione dell'idea."
+      );
+    } finally {
+      setValidationLoading(false);
+    }
+  };
+
+  const scoreClass =
+    validation?.score >= 75
+      ? "score-green"
+      : validation?.score >= 60
+      ? "score-yellow"
+      : "score-red";
 
   return (
     <div className="app">
 
       <header className="header">
-
         <div className="logo">
           Book<span>AI</span>
         </div>
@@ -138,7 +120,6 @@ function App() {
         <div className="header-user">
           Metodo BookAI
         </div>
-
       </header>
 
       <main className="main">
@@ -160,6 +141,9 @@ function App() {
           </p>
 
         </section>
+
+
+        {/* PUNTO 1 */}
 
         <section className="discovery-card">
 
@@ -196,6 +180,9 @@ function App() {
 
         </section>
 
+
+        {/* IDEA PROFILE */}
+
         {profile && (
 
           <section className="profile-card">
@@ -219,6 +206,7 @@ function App() {
               </div>
 
             </div>
+
 
             <div className="profile-grid">
 
@@ -251,14 +239,14 @@ function App() {
               <div className="profile-item">
                 <span>PROBLEMA / BISOGNO</span>
                 <p>
-                  {marketAnalysis?.problema || "Da analizzare"}
+                  {marketAnalysis?.problema_bisogno || "Da analizzare"}
                 </p>
               </div>
 
               <div className="profile-item">
                 <span>PUBBLICO POSSIBILE</span>
                 <p>
-                  {marketAnalysis?.audience || "Da analizzare"}
+                  {marketAnalysis?.pubblico_possibile || "Da analizzare"}
                 </p>
               </div>
 
@@ -272,7 +260,7 @@ function App() {
               <div className="profile-item">
                 <span>ALTERNATIVE ESISTENTI</span>
                 <p>
-                  {marketAnalysis?.alternative || "Da analizzare"}
+                  {marketAnalysis?.alternative_esistenti || "Da analizzare"}
                 </p>
               </div>
 
@@ -281,6 +269,9 @@ function App() {
           </section>
 
         )}
+
+
+        {/* PUNTO 2 */}
 
         {profile && (
 
@@ -300,98 +291,305 @@ function App() {
               l'idea in un progetto editoriale competitivo.
             </p>
 
-            <div className="market-grid">
 
-              <div className="market-item">
-                <span>DOMANDA POTENZIALE</span>
-                <p>
-                  {marketAnalysis
-                    ? marketAnalysis.demand
-                    : "Da analizzare"}
-                </p>
-              </div>
-
-              <div className="market-item">
-                <span>CONCORRENZA EDITORIALE</span>
-                <p>
-                  {marketAnalysis
-                    ? marketAnalysis.competition
-                    : "Da analizzare"}
-                </p>
-              </div>
-
-              <div className="market-item">
-                <span>PUBBLICO</span>
-                <p>
-                  {marketAnalysis
-                    ? marketAnalysis.audience
-                    : "Da analizzare"}
-                </p>
-              </div>
-
-              <div className="market-item">
-                <span>BISOGNI DEL PUBBLICO</span>
-                <p>
-                  {marketAnalysis
-                    ? marketAnalysis.needs
-                    : "Da analizzare"}
-                </p>
-              </div>
-
-              <div className="market-item">
-                <span>OPPORTUNITÀ EDITORIALI</span>
-                <p>
-                  {marketAnalysis
-                    ? marketAnalysis.opportunities
-                    : "Da analizzare"}
-                </p>
-              </div>
-
-            </div>
-
-            {!marketAnalysis && (
-
-              <button
-                type="button"
-                onClick={analyzeMarket}
-              >
-                Analizza il mercato
-              </button>
-
-            )}
-
-            {marketAnalysis && (
+            {marketAnalysis?.error ? (
 
               <div className="market-result">
+                <h3>Errore nell'analisi</h3>
+                <p>{marketAnalysis.error}</p>
+              </div>
 
-                <div className="profile-status">
-                  {marketAnalysis.status}
+            ) : (
+
+              <>
+                <div className="market-grid">
+
+                  <div className="market-item">
+                    <span>DOMANDA POTENZIALE</span>
+                    <p>
+                      {marketAnalysis
+                        ? marketAnalysis.domanda_potenziale
+                        : "Da analizzare"}
+                    </p>
+                  </div>
+
+                  <div className="market-item">
+                    <span>CONCORRENZA EDITORIALE</span>
+                    <p>
+                      {marketAnalysis
+                        ? marketAnalysis.concorrenza_editoriale
+                        : "Da analizzare"}
+                    </p>
+                  </div>
+
+                  <div className="market-item">
+                    <span>PUBBLICO</span>
+                    <p>
+                      {marketAnalysis
+                        ? marketAnalysis.pubblico_possibile
+                        : "Da analizzare"}
+                    </p>
+                  </div>
+
+                  <div className="market-item">
+                    <span>BISOGNI DEL PUBBLICO</span>
+                    <p>
+                      {marketAnalysis
+                        ? marketAnalysis.bisogni_pubblico
+                        : "Da analizzare"}
+                    </p>
+                  </div>
+
+                  <div className="market-item">
+                    <span>OPPORTUNITÀ EDITORIALI</span>
+                    <p>
+                      {marketAnalysis
+                        ? marketAnalysis.opportunita_editoriali
+                        : "Da analizzare"}
+                    </p>
+                  </div>
+
                 </div>
 
-                <h3>
-                  MARKET OPPORTUNITY™
-                </h3>
 
-                <p>
-                  {marketAnalysis.marketOpportunity ||
-                    "L'analisi del mercato è stata elaborata dal motore BookAI."}
-                </p>
+                {!marketAnalysis && (
 
-                {marketAnalysis.valutazione && (
+                  <button
+                    type="button"
+                    onClick={analyzeMarket}
+                  >
+                    Analizza il mercato
+                  </button>
 
-                  <div className="market-evaluation">
+                )}
+
+
+                {marketAnalysis && !marketAnalysis.error && (
+
+                  <div className="market-result">
+
+                    <div className="profile-status">
+                      Analisi del mercato completata
+                    </div>
 
                     <h3>
-                      VALUTAZIONE
+                      MARKET OPPORTUNITY™
                     </h3>
 
                     <p>
-                      {marketAnalysis.valutazione}
+                      {marketAnalysis.market_opportunity}
                     </p>
+
+                    {marketAnalysis.valutazione && (
+                      <>
+                        <h3>
+                          VALUTAZIONE
+                        </h3>
+
+                        <p>
+                          {marketAnalysis.valutazione}
+                        </p>
+                      </>
+                    )}
 
                   </div>
 
                 )}
+
+              </>
+            )}
+
+          </section>
+
+        )}
+
+
+        {/* PUNTO 3 */}
+
+        {profile && marketAnalysis && !marketAnalysis.error && (
+
+          <section className="validation-card">
+
+            <div className="section-label">
+              03 — VALIDATION™
+            </div>
+
+            <h2>
+              Quanto è forte questa idea?
+            </h2>
+
+            <p className="helper-text">
+              BookAI valuta la potenzialità editoriale e commerciale
+              dell'idea prima di procedere alla progettazione del libro.
+            </p>
+
+
+            {!validation && (
+
+              <button
+                type="button"
+                onClick={validateIdea}
+                disabled={validationLoading}
+              >
+                {validationLoading
+                  ? "Validazione in corso..."
+                  : "Valida questa idea"}
+              </button>
+
+            )}
+
+
+            {validationError && (
+
+              <div className="market-result">
+                <h3>
+                  Errore nella validazione
+                </h3>
+
+                <p>
+                  {validationError}
+                </p>
+              </div>
+
+            )}
+
+
+            {validation && (
+
+              <div className="validation-result">
+
+                <div className={`score-box ${scoreClass}`}>
+
+                  <div className="score-label">
+                    BOOKAI SCORE™
+                  </div>
+
+                  <div className="score-number">
+                    {validation.score}
+                  </div>
+
+                  <div className="score-max">
+                    / 100
+                  </div>
+
+                  <div className="traffic-light">
+                    {validation.semaforo}
+                  </div>
+
+                </div>
+
+
+                <div className="validation-summary">
+
+                  <h3>
+                    {validation.giudizio}
+                  </h3>
+
+                  <p>
+                    {validation.spiegazione_score}
+                  </p>
+
+                  <div className="recommendation">
+                    RACCOMANDAZIONE:{" "}
+                    <strong>
+                      {validation.raccomandazione}
+                    </strong>
+                  </div>
+
+                </div>
+
+
+                <div className="validation-grid">
+
+                  <div className="validation-item">
+                    <span>DOMANDA</span>
+                    <p>{validation.domanda}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>CONCORRENZA</span>
+                    <p>{validation.concorrenza}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>NICCHIA</span>
+                    <p>{validation.nicchia}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>TARGET</span>
+                    <p>{validation.target}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>BISOGNO</span>
+                    <p>{validation.bisogno}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>DIFFERENZIAZIONE</span>
+                    <p>{validation.differenziazione}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>INTENZIONE D'ACQUISTO</span>
+                    <p>{validation.intenzione_acquisto}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>OPPORTUNITÀ</span>
+                    <p>{validation.opportunita}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>RISCHIO</span>
+                    <p>{validation.rischio}</p>
+                  </div>
+
+                  <div className="validation-item">
+                    <span>POTENZIALE COMMERCIALE</span>
+                    <p>{validation.potenziale_commerciale}</p>
+                  </div>
+
+                </div>
+
+
+                <div className="validation-columns">
+
+                  <div>
+                    <h3>
+                      PUNTI DI FORZA
+                    </h3>
+
+                    <ul>
+                      {validation.punti_forti?.map(
+                        (item, index) => (
+                          <li key={index}>
+                            {item}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+
+
+                  <div>
+                    <h3>
+                      CRITICITÀ
+                    </h3>
+
+                    <ul>
+                      {validation.criticita?.map(
+                        (item, index) => (
+                          <li key={index}>
+                            {item}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+
+                </div>
 
               </div>
 
@@ -410,9 +608,7 @@ function App() {
 ReactDOM.createRoot(
   document.getElementById("root")
 ).render(
-
   <React.StrictMode>
     <App />
   </React.StrictMode>
-
 );
