@@ -56,7 +56,6 @@ function App() {
 
       setMarketAnalysis({
         status: "Analisi del mercato completata",
-
         topic: profile.idea,
 
         demand:
@@ -116,18 +115,12 @@ function App() {
 
       setMarketAnalysis({
         status: "Errore nell'analisi",
-
-        demand:
-          "Impossibile completare l'analisi.",
-
+        demand: "Impossibile completare l'analisi.",
         competition:
           error.message ||
           "Errore di comunicazione con il motore AI.",
-
         audience: "—",
-
         needs: "—",
-
         opportunities: "—",
       });
     }
@@ -148,7 +141,6 @@ function App() {
 
       </header>
 
-
       <main className="main">
 
         <section className="hero">
@@ -168,9 +160,6 @@ function App() {
           </p>
 
         </section>
-
-
-        {/* PUNTO 1 */}
 
         <section className="discovery-card">
 
@@ -207,9 +196,6 @@ function App() {
 
         </section>
 
-
-        {/* IDEA PROFILE */}
-
         {profile && (
 
           <section className="profile-card">
@@ -233,7 +219,6 @@ function App() {
               </div>
 
             </div>
-
 
             <div className="profile-grid">
 
@@ -297,9 +282,6 @@ function App() {
 
         )}
 
-
-        {/* PUNTO 2 */}
-
         {profile && (
 
           <section className="market-card">
@@ -318,85 +300,54 @@ function App() {
               l'idea in un progetto editoriale competitivo.
             </p>
 
-
             <div className="market-grid">
 
               <div className="market-item">
-
-                <span>
-                  DOMANDA POTENZIALE
-                </span>
-
+                <span>DOMANDA POTENZIALE</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.demand
                     : "Da analizzare"}
                 </p>
-
               </div>
 
-
               <div className="market-item">
-
-                <span>
-                  CONCORRENZA EDITORIALE
-                </span>
-
+                <span>CONCORRENZA EDITORIALE</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.competition
                     : "Da analizzare"}
                 </p>
-
               </div>
 
-
               <div className="market-item">
-
-                <span>
-                  PUBBLICO
-                </span>
-
+                <span>PUBBLICO</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.audience
                     : "Da analizzare"}
                 </p>
-
               </div>
 
-
               <div className="market-item">
-
-                <span>
-                  BISOGNI DEL PUBBLICO
-                </span>
-
+                <span>BISOGNI DEL PUBBLICO</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.needs
                     : "Da analizzare"}
                 </p>
-
               </div>
 
-
               <div className="market-item">
-
-                <span>
-                  OPPORTUNITÀ EDITORIALI
-                </span>
-
+                <span>OPPORTUNITÀ EDITORIALI</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.opportunities
                     : "Da analizzare"}
                 </p>
-
               </div>
 
             </div>
-
 
             {!marketAnalysis && (
 
@@ -408,7 +359,6 @@ function App() {
               </button>
 
             )}
-
 
             {marketAnalysis && (
 
@@ -456,7 +406,6 @@ function App() {
     </div>
   );
 }
-
 
 ReactDOM.createRoot(
   document.getElementById("root")
