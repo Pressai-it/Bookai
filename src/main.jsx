@@ -6,32 +6,78 @@ function App() {
   const [idea, setIdea] = useState("");
   const [profile, setProfile] = useState(null);
   const [marketAnalysis, setMarketAnalysis] = useState(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [loadingMarket, setLoadingMarket] = useState(false);
+  const [error, setError] = useState("");
 
-  const analyzeIdea = (event) => {
+  const analyzeIdea = async (event) => {
     event.preventDefault();
 
     if (!idea.trim()) return;
 
-    setProfile({
-      idea: idea.trim(),
-      status: "Profilo iniziale creato",
-    });
-
+    setLoadingProfile(true);
+    setError("");
+    setProfile(null);
     setMarketAnalysis(null);
+
+    try {
+      const response = await fetch("/.netlify/functions/market-intelligence", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "idea-profile",
+          idea: idea.trim(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Errore durante l'analisi.");
+      }
+
+      setProfile(data);
+    } catch (err) {
+      setError(err.message || "Si è verificato un errore.");
+    } finally {
+      setLoadingProfile(false);
+    }
   };
 
-  const analyzeMarket = () => {
+  const analyzeMarket = async () => {
     if (!profile) return;
 
-    setMarketAnalysis({
-      status: "Analisi preliminare completata",
-      topic: profile.idea,
-      demand: "Da verificare con dati di mercato reali",
-      competition: "Da verificare",
-      audience: "Da definire attraverso l'analisi del mercato",
-      needs: "Da individuare",
-      opportunities: "Da individuare attraverso l'analisi competitiva",
-    });
+    setLoadingMarket(true);
+    setError("");
+    setMarketAnalysis(null);
+
+    try {
+      const response = await fetch("/.netlify/functions/market-intelligence", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "market-analysis",
+          idea: profile.idea,
+          profile,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Errore durante l'analisi del mercato.");
+      }
+
+      setMarketAnalysis(data);
+    } catch (err) {
+      setError(err.message || "Si è verificato un errore.");
+    } finally {
+      setLoadingMarket(false);
+    }
   };
 
   return (
@@ -67,7 +113,6 @@ function App() {
 
         </section>
 
-
         {/* PUNTO 1 */}
 
         <section className="discovery-card">
@@ -90,21 +135,34 @@ function App() {
             <textarea
               value={idea}
               onChange={(event) => setIdea(event.target.value)}
-              placeholder="Es. Vorrei scrivere un libro sul marketing per piccoli negozi..."
+              placeholder="Es. Vorrei scrivere un libro sul visual merchandising per piccoli negozi..."
               rows="7"
+              disabled={loadingProfile}
             />
 
             <button
               type="submit"
-              disabled={!idea.trim()}
+              disabled={!idea.trim() || loadingProfile}
             >
-              Analizza la mia idea
+              {loadingProfile
+                ? "BookAI sta analizzando l'idea..."
+                : "Analizza la mia idea"}
             </button>
 
           </form>
 
         </section>
 
+        {/* ERROR */}
+
+        {error && (
+          <section className="profile-card">
+            <div className="market-result">
+              <h3>Si è verificato un problema</h3>
+              <p>{error}</p>
+            </div>
+          </section>
+        )}
 
         {/* IDEA PROFILE */}
 
@@ -127,11 +185,10 @@ function App() {
               </div>
 
               <div className="profile-status">
-                {profile.status}
+                Profilo generato da BookAI
               </div>
 
             </div>
-
 
             <div className="profile-grid">
 
@@ -142,37 +199,37 @@ function App() {
 
               <div className="profile-item">
                 <span>ARGOMENTO</span>
-                <p>Da analizzare</p>
+                <p>{profile.topic}</p>
               </div>
 
               <div className="profile-item">
                 <span>GENERE</span>
-                <p>Da analizzare</p>
+                <p>{profile.genre}</p>
               </div>
 
               <div className="profile-item">
                 <span>TARGET</span>
-                <p>Da analizzare</p>
+                <p>{profile.target}</p>
               </div>
 
               <div className="profile-item">
                 <span>PROBLEMA / BISOGNO</span>
-                <p>Da analizzare</p>
+                <p>{profile.problem}</p>
               </div>
 
               <div className="profile-item">
                 <span>PUBBLICO POSSIBILE</span>
-                <p>Da analizzare</p>
+                <p>{profile.audience}</p>
               </div>
 
               <div className="profile-item">
                 <span>MERCATO</span>
-                <p>Da analizzare</p>
+                <p>{profile.market}</p>
               </div>
 
               <div className="profile-item">
                 <span>ALTERNATIVE ESISTENTI</span>
-                <p>Da analizzare</p>
+                <p>{profile.existingAlternatives}</p>
               </div>
 
             </div>
@@ -180,7 +237,6 @@ function App() {
           </section>
 
         )}
-
 
         {/* PUNTO 2 */}
 
@@ -202,7 +258,6 @@ function App() {
               l'idea in un progetto editoriale competitivo.
             </p>
 
-
             <div className="market-grid">
 
               <div className="market-item">
@@ -210,71 +265,68 @@ function App() {
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.demand
-                    : "Da analizzare"}
+                    : "Pronta per l'analisi"}
                 </p>
               </div>
-
 
               <div className="market-item">
                 <span>CONCORRENZA EDITORIALE</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.competition
-                    : "Da analizzare"}
+                    : "Pronta per l'analisi"}
                 </p>
               </div>
-
 
               <div className="market-item">
                 <span>PUBBLICO</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.audience
-                    : "Da analizzare"}
+                    : "Pronto per l'analisi"}
                 </p>
               </div>
-
 
               <div className="market-item">
                 <span>BISOGNI DEL PUBBLICO</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.needs
-                    : "Da analizzare"}
+                    : "Pronti per l'analisi"}
                 </p>
               </div>
-
 
               <div className="market-item">
                 <span>OPPORTUNITÀ EDITORIALI</span>
                 <p>
                   {marketAnalysis
                     ? marketAnalysis.opportunities
-                    : "Da analizzare"}
+                    : "Pronte per l'analisi"}
                 </p>
               </div>
 
             </div>
-
 
             {!marketAnalysis && (
 
               <button
                 type="button"
                 onClick={analyzeMarket}
+                disabled={loadingMarket}
               >
-                Analizza il mercato
+                {loadingMarket
+                  ? "BookAI sta analizzando il mercato..."
+                  : "Analizza il mercato"}
               </button>
 
             )}
-
 
             {marketAnalysis && (
 
               <div className="market-result">
 
                 <div className="profile-status">
-                  {marketAnalysis.status}
+                  Analisi completata
                 </div>
 
                 <h3>
@@ -282,11 +334,7 @@ function App() {
                 </h3>
 
                 <p>
-                  Questa è la prima lettura del mercato relativa
-                  all'idea inserita. Nella versione completa di
-                  BookAI questa fase verrà alimentata da dati
-                  reali e fonti esterne per valutare domanda,
-                  concorrenza e opportunità.
+                  {marketAnalysis.summary}
                 </p>
 
               </div>
@@ -303,11 +351,8 @@ function App() {
   );
 }
 
-
 ReactDOM.createRoot(document.getElementById("root")).render(
-
   <React.StrictMode>
     <App />
   </React.StrictMode>
-
 );
