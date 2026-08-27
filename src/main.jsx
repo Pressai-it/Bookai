@@ -1,46 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 
 function App() {
-  const modules = [
-    {
-      number: "01",
-      title: "Idea",
-      description:
-        "Trasforma la tua idea iniziale in un progetto editoriale strutturato.",
-    },
-    {
-      number: "02",
-      title: "Market Intelligence",
-      description:
-        "Analizza mercato, domanda, concorrenza e opportunità.",
-    },
-    {
-      number: "03",
-      title: "Validation",
-      description:
-        "Valuta la solidità commerciale del progetto.",
-    },
-    {
-      number: "04",
-      title: "Positioning",
-      description:
-        "Definisci target, promessa e differenziazione.",
-    },
-    {
-      number: "05",
-      title: "Book Architecture",
-      description:
-        "Costruisci la struttura completa del libro.",
-    },
-    {
-      number: "06",
-      title: "Book Bible",
-      description:
-        "Crea la memoria strategica e narrativa del libro.",
-    },
-  ];
+  const [idea, setIdea] = useState("");
+  const [profile, setProfile] = useState(null);
+
+  const analyzeIdea = (event) => {
+    event.preventDefault();
+
+    if (!idea.trim()) return;
+
+    setProfile({
+      idea: idea.trim(),
+      status: "Profilo iniziale creato",
+    });
+  };
 
   return (
     <div className="app">
@@ -55,37 +30,124 @@ function App() {
       </header>
 
       <main className="main">
+
         <section className="hero">
           <div className="eyebrow">
-            BOOKAI PLATFORM
+            DISCOVERY ENGINE
           </div>
 
           <h1>
-            Dall'idea al libro.
-            <br />
-            Con metodo.
+            Diamo forma alla tua idea.
           </h1>
 
           <p>
-            BookAI accompagna l'autore dalla scoperta dell'idea
-            alla validazione commerciale, dalla progettazione
-            alla scrittura e al controllo finale.
+            Parti da un'idea, anche molto semplice.
+            BookAI la trasformerà in un progetto editoriale
+            strutturato.
           </p>
         </section>
 
-        <section className="dashboard-grid">
-          {modules.map((module) => (
-            <article className="card" key={module.number}>
-              <div className="card-number">
-                {module.number}
+        <section className="discovery-card">
+
+          <div className="section-label">
+            01 — IDEA
+          </div>
+
+          <h2>
+            Qual è l'idea del tuo libro?
+          </h2>
+
+          <p className="helper-text">
+            Non serve avere già un titolo o un progetto completo.
+            Raccontaci semplicemente cosa vorresti scrivere.
+          </p>
+
+          <form onSubmit={analyzeIdea}>
+
+            <textarea
+              value={idea}
+              onChange={(event) => setIdea(event.target.value)}
+              placeholder="Es. Vorrei scrivere un libro sul marketing per piccoli negozi..."
+              rows="7"
+            />
+
+            <button
+              type="submit"
+              disabled={!idea.trim()}
+            >
+              Analizza la mia idea
+            </button>
+
+          </form>
+
+        </section>
+
+        {profile && (
+          <section className="profile-card">
+
+            <div className="profile-header">
+              <div>
+                <div className="section-label">
+                  IDEA PROFILE™
+                </div>
+
+                <h2>
+                  Profilo iniziale del progetto
+                </h2>
               </div>
 
-              <h2>{module.title}</h2>
+              <div className="profile-status">
+                {profile.status}
+              </div>
+            </div>
 
-              <p>{module.description}</p>
-            </article>
-          ))}
-        </section>
+            <div className="profile-grid">
+
+              <div className="profile-item">
+                <span>IDEA</span>
+                <p>{profile.idea}</p>
+              </div>
+
+              <div className="profile-item">
+                <span>ARGOMENTO</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>GENERE</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>TARGET</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>PROBLEMA / BISOGNO</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>PUBBLICO POSSIBILE</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>MERCATO</span>
+                <p>Da analizzare</p>
+              </div>
+
+              <div className="profile-item">
+                <span>ALTERNATIVE ESISTENTI</span>
+                <p>Da analizzare</p>
+              </div>
+
+            </div>
+
+          </section>
+        )}
+
       </main>
     </div>
   );
